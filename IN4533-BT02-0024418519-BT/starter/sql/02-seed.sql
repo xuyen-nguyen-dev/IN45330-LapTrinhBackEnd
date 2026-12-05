@@ -1,0 +1,3 @@
+-- sql/02-seed.sql (starter)
+-- TODO(bt02-1.3): at least 4 members, 3 courses, 6 registrations.
+--   Cover all three statuses; keep at least one member with no registration.
