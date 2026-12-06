@@ -13,14 +13,43 @@ Tìm việc cần làm: `grep -rn "TODO(bt02" .` (hoặc Ctrl+Shift+F trong VS C
 
 ## Bắt đầu
 
-1. Cài PostgreSQL theo một trong ba cách (ghi cách em chọn vào `README.md` bài nộp):
+1. Cài PostgreSQL:
    - Docker: `docker compose up -d` (CSDL `eduhub_bt02`, người dùng và mật khẩu `postgres`, cổng 5432);
-   - cài trực tiếp rồi `createdb eduhub_bt02`;
-   - dịch vụ trực tuyến, đặt connection string vào biến `ConnectionStrings__Default`.
-2. Nạp CSDL: `docker compose exec -T postgres psql -U postgres -d eduhub_bt02 < sql/01-schema.sql` (rồi `02-seed.sql`, `03-queries.sql`).
-3. Chạy API (cần .NET SDK 10): `cd src && dotnet run` → `http://localhost:5000`.
+2. Nạp CSDL:
 
-Khung hiện biên dịch được; endpoint `GET` trả `501 Not Implemented` cho tới khi em làm xong `TODO(bt02-3.2)`.
+```bash
+# Docker:
+docker compose exec -T postgres psql -U postgres -d eduhub_bt02 < sql/01-schema.sql
+docker compose exec -T postgres psql -U postgres -d eduhub_bt02 < sql/02-seed.sql
+docker compose exec -T postgres psql -U postgres -d eduhub_bt02 < sql/03-queries.sql
+```
+
+Kết quả của `03-queries.sql`: (a) 3 dòng (Lê Minh Khoa, Nguyễn Văn An, Trần Thị Bích Ngọc); (b) 4 dòng — Lập trình Web 3, Cơ sở dữ liệu 2, Lập trình Back End 2, Phát triển phần mềm hướng đối tượng 0; (c) 1 dòng (Huỳnh Quốc Bảo).
+
+<!-- 3. Chạy API (cần .NET SDK 10): `cd src && dotnet run` → `http://localhost:5000`.
+
+Khung hiện biên dịch được; endpoint `GET` trả `501 Not Implemented` cho tới khi em làm xong `TODO(bt02-3.2)`. -->
+
+3. Chạy API (cần .NET SDK 10):
+
+```bash
+cd src
+dotnet run                    # http://localhost:5000
+```
+
+Đổi kết nối bằng biến môi trường (không sửa mật khẩu thật vào tệp commit):
+
+```bash
+export ConnectionStrings__Default="Host=localhost;Port=5432;Database=eduhub_bt02;Username=postgres;Password=postgres"
+```
+
+Thử nhanh: `curl -i http://localhost:5000/api/v1/courses/2/registrations`. Đủ các lệnh `curl` và mã trạng thái dự kiến nằm trong [`docs/requests.md`](docs/requests.md).
+
+| Endpoint                                        | Mã                                      |
+| ----------------------------------------------- | --------------------------------------- |
+| `GET /api/v1/courses/{courseId}/registrations`  | 200, 404                                |
+| `POST /api/v1/courses/{courseId}/registrations` | 201, 400, 404, 409 (trùng hoặc hết chỗ) |
+| `PATCH /api/v1/registrations/{id}`              | 200, 400, 404, 409                      |
 
 ## Nộp bài
 
