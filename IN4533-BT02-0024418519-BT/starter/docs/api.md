@@ -16,3 +16,52 @@ Tiền tố chung: `/api/v1`. Định dạng dữ liệu: JSON (`application/jso
 ## JSON mẫu cho chức năng tạo đăng ký
 
 <!-- TODO(bt02-2.2): request, response thành công (201) và response lỗi trùng đăng ký (409, Problem Details RFC 9457). -->
+
+### Request
+
+```http
+POST /api/v1/courses/2/registrations
+Content-Type: application/json
+
+{ "memberId": 3 }
+```
+
+### Response thành công — 201 Created
+
+```http
+HTTP/1.1 201 Created
+Location: /api/v1/registrations/8
+Content-Type: application/json
+
+{ "id": 8, "memberId": 3, "courseId": 2, "status": "pending" }
+```
+
+### Response lỗi trùng đăng ký — 409 Conflict
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
+
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Duplicate registration",
+  "status": 409,
+  "detail": "Member 3 has already registered for course 2."
+}
+```
+
+### Response lỗi dữ liệu sai — 400 Bad Request
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
+
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": { "memberId": ["memberId must be a positive integer."] }
+}
+```
+
+(API thật còn trả thêm trường `traceId`; đã lược bớt cho gọn.)
