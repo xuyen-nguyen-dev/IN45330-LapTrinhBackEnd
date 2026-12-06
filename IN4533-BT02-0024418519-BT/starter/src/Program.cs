@@ -99,4 +99,40 @@ api.MapPost("/courses/{courseId:int}/registrations", async (int courseId, Create
             $"Member {body.MemberId} has already registered for course {courseId}.");
     }
 });
+
+// PATCH /api/v1/registrations/{id}  body {"status":"confirmed"|"cancelled"}  ->  200 | 400 | 404 | 409
+api.MapPatch("/registrations/{id:int}", async (int id, UpdateStatusRequest body, NpgsqlDataSource db) =>
+{
+    if (body.Status is not ("confirmed" or "cancelled"))
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["status"] = ["status must be 'confirmed' or 'cancelled'."],
+        });
+
+    await using var conn = await db.OpenConnectionAsync();
+
+    await using var get = new NpgsqlCommand(
+        "SELECT member_id, course_id, status FROM registrations WHERE id = @id", conn);
+    get.Parameters.AddWithValue("id", id);
+    int memberId, courseId;
+    string current;
+    await using (var reader = await get.ExecuteReaderAsync())
+    {
+        if (!await reader.ReadAsync())
+            return NotFound($"Registration {id} does not exist.");
+        memberId = reader.GetInt32(0);
+        courseId = reader.GetInt32(1);
+        current = reader.GetString(2);
+    }
+
+    if (current == "cancelled")
+        return Conflict("Registration already cancelled", $"Registration {id} is cancelled and cannot change.");
+
+    await using var update = new NpgsqlCommand("UPDATE registrations SET status = @status WHERE id = @id", conn);
+    update.Parameters.AddWithValue("status", body.Status);
+    update.Parameters.AddWithValue("id", id);
+    await update.ExecuteNonQueryAsync();
+
+    return Results.Ok(new CreatedRegistrationDto(id, memberId, courseId, body.Status));
+});
 app.Run();
