@@ -12,6 +12,8 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+var api = app.MapGroup("/api/v1");
+
 // GET /api/v1/courses/{courseId}/registrations
 app.MapGet("/api/v1/courses/{courseId:int}/registrations", async (int courseId, NpgsqlDataSource db) =>
 {
@@ -136,3 +138,29 @@ api.MapPatch("/registrations/{id:int}", async (int id, UpdateStatusRequest body,
     return Results.Ok(new CreatedRegistrationDto(id, memberId, courseId, body.Status));
 });
 app.Run();
+
+static Task<bool> CourseExists(NpgsqlConnection conn, int id) =>
+    ExistsAsync(conn, "SELECT EXISTS (SELECT 1 FROM courses WHERE id = @id)", id);
+
+static Task<bool> MemberExists(NpgsqlConnection conn, int id) =>
+    ExistsAsync(conn, "SELECT EXISTS (SELECT 1 FROM members WHERE id = @id)", id);
+
+static async Task<bool> ExistsAsync(NpgsqlConnection conn, string sql, int id)
+{
+    await using var cmd = new NpgsqlCommand(sql, conn);
+    cmd.Parameters.AddWithValue("id", id);
+    return (bool)(await cmd.ExecuteScalarAsync())!;
+}
+
+static IResult NotFound(string detail) =>
+    Results.Problem(title: "Not Found", detail: detail, statusCode: StatusCodes.Status404NotFound,
+        type: "https://tools.ietf.org/html/rfc9110#section-15.5.5");
+
+static IResult Conflict(string title, string detail) =>
+    Results.Problem(title: title, detail: detail, statusCode: StatusCodes.Status409Conflict,
+        type: "https://tools.ietf.org/html/rfc9110#section-15.5.10");
+
+public record CreateRegistrationRequest(int MemberId);
+public record UpdateStatusRequest(string? Status);
+public record CreatedRegistrationDto(int Id, int MemberId, int CourseId, string Status);
+public record RegistrationDto(int Id, int MemberId, string MemberName, int CourseId, string Status);
